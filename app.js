@@ -488,21 +488,42 @@
     const dToday = sumQty(S.discharges.filter((d) => d.dt.slice(0, 10) === t));
     const delToday = S.deliveries.filter((d) => d.date === t);
     const active = S.vessels.filter((v) => vStatus(v) === 'Discharging').length;
+    const piles = stockpiles();
+    const totalCapKg = piles.reduce((sum, p) => sum + (Number(p.cap) || 0) * 1000, 0);
+    const totalPct = Math.round(pct(totalStock(), totalCapKg));
     const acts = S.discharges.map((d) => ({ k: 'in', d: d })).concat(S.deliveries.map((d) => ({ k: 'out', d: d })))
       .sort((a, b) => b.d.ts - a.d.ts).slice(0, 5);
-    return '<div class="hero"><small>Current stockpile inventory</small><div class="big">' + fM(totalStock()) + '<span>MT</span></div>' +
-      '<div class="sub">Across ' + stockpiles().length + ' stockpiles</div></div>' +
-      '<div class="grid">' +
-      '<div class="stat"><b>' + fM(dToday) + '</b><span>Discharged today (MT)</span></div>' +
-      '<div class="stat"><b>' + fM(sumQty(delToday)) + '</b><span>Delivered today (MT)</span></div>' +
-      '<div class="stat"><b>' + delToday.length + '</b><span>Vehicle trips today</span></div>' +
-      '<div class="stat"><b>' + active + '</b><span>Active vessels</span></div></div>' +
-      '<section><h2>Stockpiles</h2>' + (stockpiles().length ? stockpiles().map((p) => pileCard(p, true)).join('') : empty('No stockpile locations', 'Add stockpile locations in Settings to begin.')) + '</section>' +
+    return '<div class="ov-page">' +
+      '<div class="ov-hero">' +
+        '<div class="ov-hero-top"><span class="ov-eyebrow">Port Inventory</span><span class="ov-live-pill"><i class="ov-live-dot' + (active ? ' is-on' : '') + '"></i>' + (active ? active + ' discharging' : 'Standby') + '</span></div>' +
+        '<div class="ov-hero-metric"><b>' + fM(totalStock()) + '</b><span>MT</span></div>' +
+        '<div class="ov-cap-bar"><i style="width:' + totalPct + '%"></i></div>' +
+        '<div class="ov-hero-foot"><span>Across ' + piles.length + ' stockpiles</span><span>' + totalPct + '% capacity used</span></div>' +
+      '</div>' +
+      '<div class="ov-stats">' +
+        '<div class="ov-stat"><div class="ov-stat-head"><span>Discharged today</span><span class="ov-stat-ico is-teal"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg></span></div><b>' + fM(dToday) + ' <small style="font-size:12px;font-weight:600;color:#64748B">MT</small></b></div>' +
+        '<div class="ov-stat"><div class="ov-stat-head"><span>Delivered today</span><span class="ov-stat-ico is-navy"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l4 3v3h-8zM6 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01"/></svg></span></div><b>' + fM(sumQty(delToday)) + ' <small style="font-size:12px;font-weight:600;color:#64748B">MT</small></b></div>' +
+        '<div class="ov-stat"><div class="ov-stat-head"><span>Vehicle trips</span><span class="ov-stat-ico is-gold"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h12M3 18h10"/></svg></span></div><b>' + delToday.length + '</b></div>' +
+        '<div class="ov-stat"><div class="ov-stat-head"><span>Active vessels</span><span class="ov-stat-ico is-indigo"><svg viewBox="0 0 24 24"><path d="M3 16l2 4h14l2-4zM6 16V9h12v7M9 9V5h6v4"/></svg></span></div><b>' + active + '</b></div>' +
+      '</div>' +
+      '<section><div class="ov-sec-head"><h2>Stockpiles</h2><span class="ov-count">' + piles.length + ' locations</span></div>' +
+        (piles.length ? '<div class="ov-piles">' + piles.map((p) => {
+          const stock = pileStock(p.n), cap = p.cap * 1000, w = pct(stock, cap);
+          const pillCls = w > 85 ? 'wait' : w > 60 ? 'done' : 'go';
+          return '<div class="ov-pile"><div class="ov-pile-top"><h3>' + esc(p.n) + '</h3><span class="pill ' + pillCls + '">' + Math.round(w) + '% full</span></div>' +
+            '<div class="ov-pile-bar' + (w > 85 ? ' is-warn' : '') + '"><i style="width:' + w + '%"></i></div>' +
+            '<div class="ov-pile-nums"><span>Stock <b>' + fM(stock) + ' MT</b></span><span>Cap ' + fM(cap) + ' MT</span></div></div>';
+        }).join('') + '</div>' : empty('No stockpile locations', 'Add stockpile locations in Settings to begin.')) +
+      '</section>' +
       '<section><div class="section-heading"><h2>Recent activity</h2><div class="section-tools"><button class="btn ghost activity-toggle' + (activityHidden ? ' is-hidden' : '') + '" data-act="toggle-activity" aria-label="' + (activityHidden ? 'Show' : 'Hide') + ' recent activity" aria-expanded="' + !activityHidden + '">&rsaquo;</button></div></div>' +
-      (activityHidden ? '' : '<div class="card">' + (acts.length ? acts.map((a) => {
-        if (a.k === 'in') { const v = S.vessels.find((x) => x.id === a.d.vesselId); return '<div class="item"><div>Discharge to ' + esc(a.d.destination || a.d.directDelivery || a.d.pile) + '<small>' + esc(v ? v.name : '-') + ' &middot; ' + fdt(a.d.dt) + '</small></div><b>+' + fM(a.d.qty) + '</b></div>'; }
-        return '<div class="item"><div>' + esc(a.d.plate) + ' to ' + esc(a.d.kilang) + '<small>' + esc(a.d.pile) + ' &middot; ' + fdate(a.d.date) + '</small></div><b>&minus;' + fM(a.d.qty) + '</b></div>';
-      }).join('') : empty('No activity yet', 'Record a discharge or delivery to get started.')) + '</div>') + '</section>';
+        (activityHidden ? '' : (acts.length ? '<div class="ov-feed">' + acts.map((a) => {
+          if (a.k === 'in') {
+            const v = S.vessels.find((x) => x.id === a.d.vesselId);
+            return '<div class="ov-feed-item"><span class="ov-feed-ico is-in"><svg viewBox="0 0 24 24"><path d="M12 5v14m0 0-5-5m5 5 5-5"/></svg></span><div class="ov-feed-info"><strong>Discharge to ' + esc(a.d.destination || a.d.directDelivery || a.d.pile) + '</strong><small>' + esc(v ? v.name : '-') + ' &middot; ' + fdt(a.d.dt) + '</small></div><b class="ov-feed-amt is-in">+' + fM(a.d.qty) + ' MT</b></div>';
+          }
+          return '<div class="ov-feed-item"><span class="ov-feed-ico is-out"><svg viewBox="0 0 24 24"><path d="M12 19V5m0 0-5 5m5-5 5 5"/></svg></span><div class="ov-feed-info"><strong>' + esc(a.d.plate) + ' &rarr; ' + esc(a.d.kilang) + '</strong><small>' + esc(a.d.pile) + ' &middot; ' + fdate(a.d.date) + '</small></div><b class="ov-feed-amt is-out">&minus;' + fM(a.d.qty) + ' MT</b></div>';
+        }).join('') + '</div>' : empty('No activity yet', 'Record a discharge or delivery to get started.'))) +
+      '</section></div>';
   }
 
   function pileCard(p, compact) {
@@ -702,7 +723,7 @@
       '</section>' +
       '<div id="reportResults">' + reportResults(selectedVessel, start, today()) + '</div>' +
       '<section class="rp-section"><h2>Export Center</h2><div class="rp-export-grid">' +
-        '<button class="rp-tile is-primary" data-act="export-activity"><span class="rp-tile-ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg></span><strong>Activity</strong><small>Daily log</small></button>' +
+        '<button class="rp-tile" data-act="export-activity"><span class="rp-tile-ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg></span><strong>Activity</strong><small>Daily log</small></button>' +
         '<button class="rp-tile" data-act="csv-in"><span class="rp-tile-ico"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></span><strong>Discharges</strong><small>CSV sheet</small></button>' +
         '<button class="rp-tile" data-act="csv-out"><span class="rp-tile-ico"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l4 3v3h-8zM6 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01"/></svg></span><strong>Deliveries</strong><small>CSV sheet</small></button>' +
       '</div></section>' +
@@ -1035,6 +1056,13 @@
       }, 280);
     }, 1650);
   });
+
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => {
+    document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  });
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
 
   S = load();
   normalizeData();
