@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#10233F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="A refined operations dashboard for vessel discharge and delivery tracking.">
+  <title>Harborline | Operations</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section class="login" id="login">
+    <div class="login-card">
+      <div class="login-hero">
+        <div class="login-hero-inner">
+          <span class="login-brand">HARBORLINE</span>
+          <p class="login-sub">Welcome back! Log in to continue.</p>
+        </div>
+        <svg class="login-curve" viewBox="0 0 400 96" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,34 C95,108 275,92 400,0 L400,96 L0,96 Z" fill="#ffffff"/>
+        </svg>
+      </div>
+      <div class="login-body">
+        <h1>Login</h1>
+        <form id="loginForm">
+          <div class="f">
+            <label for="loginUser">Email</label>
+            <input id="loginUser" name="user" type="email" placeholder="name@company.com" autocomplete="username" required>
+          </div>
+          <div class="f">
+            <label for="loginPassword">Password</label>
+            <div class="pw-wrap">
+              <input id="loginPassword" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+              <button class="pw-toggle" id="pwToggle" type="button" aria-label="Show password">
+                <svg class="eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M1 1l22 22"/></svg>
+                <svg class="eye-on" viewBox="0 0 24 24" hidden><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="err" id="loginError"></div>
+          <button class="btn login-submit" id="loginSubmit" type="submit">Login</button>
+          <p class="login-note">Local demo sign-in only. This offline app does not verify accounts or protect data.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div class="app" id="app" hidden>
+    <header class="top">
+      <div>
+        <h1 id="title">Overview</h1>
+        <p id="subtitle"></p>
+      </div>
+      <span class="notification-icon" id="notificationIcon" aria-hidden="true" hidden>
+        <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+      </span>
+      <button class="add" id="addBtn" aria-label="Add record">+</button>
+    </header>
+
+    <main id="view"></main>
+
+    <nav class="nav" id="nav">
+      <span class="nav-pill" aria-hidden="true"></span>
+      <button data-tab="kapal"><svg viewBox="0 0 24 24"><path d="M3 16l2 4h14l2-4zM6 16V9h12v7M9 9V5h6v4"/></svg>Vessels</button>
+      <button data-tab="stok"><svg viewBox="0 0 24 24"><path d="M2 20L9 7l4 7 3-4 6 10z"/></svg>Stockpiles</button>
+      <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</button>
+      <button data-tab="hantar"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l4 3v3h-8zM6 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01"/></svg>Delivery</button>
+      <button data-tab="laporan"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Reports</button>
+    </nav>
+  </div>
+
+  <div class="overlay" id="sheet"></div>
+  <div class="success-overlay" id="loginSuccess" aria-hidden="true">
+    <div class="success-sheet" role="status" aria-live="polite">
+      <div class="success-badge-wrap">
+        <span class="success-halo" aria-hidden="true"></span>
+        <span class="success-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <svg class="success-badge" viewBox="0 0 80 80" aria-hidden="true">
+          <path class="badge-seal" d="M40 4l7.6 5.1 9.1-.8 4.1 8.2 8.4 3.7-.3 9.1 5.6 7.3-4.6 7.9 1.3 9-8 4.5-3.2 8.6-9.1.2-6.9 6-8.1-4.2-8.9 1.8-4.9-7.8-8.7-2.7.3-9.1-5.6-7.3 4.6-7.9-1.3-9 8-4.5 3.2-8.6 9.1-.2z" fill="#10B981"/>
+          <path class="badge-check" d="M27 41.5l8.8 8.8L53.5 32.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h3>Successful!</h3>
+      <p>Signed in successfully. Opening operations...</p>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
