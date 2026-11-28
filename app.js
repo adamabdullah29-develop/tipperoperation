@@ -606,52 +606,110 @@
   }
 
   function reportResults(vesselId, from, to) {
-    if (!vesselId || !S.vessels.some((v) => v.id === vesselId)) return '<div class="empty"><strong>Select a vessel</strong>Add a vessel before generating a report.</div>';
-    if (!from || !to || from > to) return '<div class="empty"><strong>Choose a valid date range</strong>The start date must be on or before the end date.</div>';
+    const vessel = S.vessels.find((v) => v.id === vesselId);
+    if (!vesselId || !vessel) return '<div class="rp-empty"><div class="rp-empty-icon"><svg viewBox="0 0 24 24"><path d="M3 16l2 4h14l2-4zM6 16V9h12v7M9 9V5h6v4"/></svg></div><strong>Select a vessel</strong><span>Add or choose a vessel above to generate analytics.</span></div>';
+    if (!from || !to || from > to) return '<div class="rp-empty"><div class="rp-empty-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><strong>Choose a valid date range</strong><span>The start date must be on or before the end date.</span></div>';
     const records = S.discharges.filter((d) => d.vesselId === vesselId && d.dt.slice(0, 10) >= from && d.dt.slice(0, 10) <= to);
     const days = {};
+    let totalKg = 0, totalVarianceKg = 0;
     records.forEach((d) => {
       const date = d.dt.slice(0, 10);
+      const portKg = d.portQty == null ? d.qty : d.portQty;
       if (!days[date]) days[date] = { mt: 0, trips: 0, trucks: new Set() };
-      days[date].mt += (d.portQty == null ? d.qty : d.portQty) / 1000;
+      days[date].mt += portKg / 1000;
       days[date].trips += 1;
       if (d.truck) days[date].trucks.add(d.truck);
+      totalKg += portKg;
+      totalVarianceKg += dischargeVariance(d);
     });
-    const chart = (title, key, color, format) => {
-      const entries = Object.keys(days).sort().map((date) => ({ date: date, value: key === 'trucks' ? days[date][key].size : days[date][key] }));
-      if (!entries.length) return '<div class="report-chart"><h3>' + title + '</h3><div class="chart-empty">No activity for this period</div></div>';
-      const max = Math.max.apply(null, entries.map((entry) => entry.value)) || 1;
-      const width = 480, height = 132, base = 101, gap = 7;
-      const barWidth = Math.max(4, Math.min(20, (width - gap * (entries.length - 1)) / entries.length));
-      const stride = Math.max(1, Math.ceil(entries.length / 7));
-      const bars = entries.map((entry, index) => {
-        const x = index * (barWidth + gap), barHeight = Math.max(3, entry.value / max * 74);
-        const label = index % stride === 0 || index === entries.length - 1 ? '<text x="' + (x + barWidth / 2) + '" y="122" text-anchor="middle">' + esc(entry.date.slice(8, 10) + '/' + entry.date.slice(5, 7)) + '</text>' : '';
-        return '<rect x="' + x + '" y="' + (base - barHeight) + '" width="' + barWidth + '" height="' + barHeight + '" rx="4" fill="' + color + '"><title>' + esc(entry.date + ': ' + format(entry.value)) + '</title></rect>' + label;
-      }).join('');
-      const viewWidth = Math.max(width, entries.length * (barWidth + gap) - gap);
-      return '<div class="report-chart"><h3>' + title + '</h3><div class="chart-scroll"><svg viewBox="0 0 ' + viewWidth + ' ' + height + '" role="img" aria-label="' + title + ' by day">' + bars + '</svg></div></div>';
-    };
-    const totalKg = records.reduce((sum, d) => sum + (d.portQty == null ? d.qty : d.portQty), 0);
     const trucks = new Set(records.map((d) => d.truck).filter(Boolean));
-    return '<div class="report-summary"><div class="stat"><b>' + (totalKg / 1000).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '</b><span>Total discharged (MT)</span></div>' +
-      '<div class="stat"><b>' + records.length.toLocaleString('en-US') + '</b><span>Total trips</span></div>' +
-      '<div class="stat"><b>' + trucks.size.toLocaleString('en-US') + '</b><span>Total trucks</span></div></div>' +
-      '<div class="report-charts">' + chart('Total MT by day', 'mt', '#29486D', (value) => value.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' MT') +
-      chart('Trips by day', 'trips', '#5BAE9C', (value) => value + ' trips') +
-      chart('Trucks by day', 'trucks', '#D5B16E', (value) => value + ' trucks') + '</div>';
+    const totalMt = totalKg / 1000;
+    const avgTripMt = records.length ? totalMt / records.length : 0;
+    const varianceMt = totalVarianceKg / 1000;
+    const varianceSign = varianceMt > 0 ? '+' : '';
+    const varianceCls = varianceMt < 0 ? 'is-neg' : varianceMt > 0 ? 'is-pos' : '';
+    const vStatus = vessel.status === 'Done' ? 'Completed' : 'Active';
+    const vPillCls = vessel.status === 'Done' ? 'done' : 'go';
+
+    const chart = (title, subtitle, key, gradId, cTop, cBot, format, spanClass) => {
+      const entries = Object.keys(days).sort().map((date) => ({ date: date, value: key === 'trucks' ? days[date][key].size : days[date][key] }));
+      if (!entries.length) {
+        return '<div class="rp-chart-card ' + (spanClass || '') + '">' +
+          '<div class="rp-chart-head"><div><h3>' + title + '</h3><p>' + subtitle + '</p></div><span class="rp-peak">0</span></div>' +
+          '<div class="rp-chart-empty">No activity recorded for this period</div></div>';
+      }
+      const values = entries.map((e) => e.value);
+      const max = Math.max.apply(null, values) || 1;
+      const peakVal = Math.max.apply(null, values);
+      const avgVal = values.reduce((a, b) => a + b, 0) / values.length;
+      const width = 460, height = 148, topPad = 22, base = 114, plotH = base - topPad, gap = 8;
+      const barWidth = Math.max(8, Math.min(26, (width - gap * (entries.length - 1)) / entries.length));
+      const viewWidth = Math.max(width, entries.length * (barWidth + gap) - gap);
+      const stride = Math.max(1, Math.ceil(entries.length / 6));
+      const midY = topPad + plotH / 2;
+      const grid = '<line x1="0" y1="' + topPad + '" x2="' + viewWidth + '" y2="' + topPad + '" stroke="#E8EEF5" stroke-dasharray="3 3"/>' +
+        '<line x1="0" y1="' + midY + '" x2="' + viewWidth + '" y2="' + midY + '" stroke="#EEF2F7" stroke-dasharray="3 3"/>' +
+        '<line x1="0" y1="' + base + '" x2="' + viewWidth + '" y2="' + base + '" stroke="#E2E8F0"/>';
+      const bars = entries.map((entry, index) => {
+        const x = index * (barWidth + gap);
+        const barHeight = Math.max(4, (entry.value / max) * plotH);
+        const y = base - barHeight;
+        const isPeak = entry.value === peakVal && peakVal > 0;
+        const peakTag = isPeak ? '<text class="rp-bar-val" x="' + (x + barWidth / 2) + '" y="' + (y - 6) + '" text-anchor="middle">' + esc(format(entry.value, true)) + '</text>' : '';
+        const xLabel = index % stride === 0 || index === entries.length - 1
+          ? '<text class="rp-axis-x" x="' + (x + barWidth / 2) + '" y="134" text-anchor="middle">' + esc(entry.date.slice(8, 10) + '/' + entry.date.slice(5, 7)) + '</text>' : '';
+        return '<rect x="' + x + '" y="' + y + '" width="' + barWidth + '" height="' + barHeight + '" rx="5" fill="url(#' + gradId + ')"' + (isPeak ? ' opacity="1"' : ' opacity="0.88"') + '><title>' + esc(entry.date + ': ' + format(entry.value)) + '</title></rect>' + peakTag + xLabel;
+      }).join('');
+      return '<div class="rp-chart-card ' + (spanClass || '') + '">' +
+        '<div class="rp-chart-head"><div><h3>' + title + '</h3><p>' + subtitle + '</p></div><div class="rp-chart-badges"><span class="rp-peak">Peak ' + esc(format(peakVal, true)) + '</span><span class="rp-avg">Avg ' + esc(format(avgVal, true)) + '</span></div></div>' +
+        '<div class="chart-scroll"><svg viewBox="0 0 ' + viewWidth + ' ' + height + '" role="img" aria-label="' + title + ' by day">' +
+        '<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + cTop + '"/><stop offset="100%" stop-color="' + cBot + '"/></linearGradient></defs>' +
+        grid + bars + '</svg></div></div>';
+    };
+
+    return '<div class="rp-hero">' +
+      '<div class="rp-hero-top"><div><span class="rp-eyebrow">VESSEL PERFORMANCE</span><h3>' + esc(vessel.name) + '</h3><p class="rp-period">' + fdate(from) + ' &mdash; ' + fdate(to) + '</p></div><span class="pill ' + vPillCls + '">' + vStatus + '</span></div>' +
+      '<div class="rp-hero-metric"><b>' + totalMt.toLocaleString('en-US', { maximumFractionDigits: 2 }) + '</b><span>MT discharged</span></div>' +
+      '<div class="rp-kpis">' +
+        '<div class="rp-kpi"><span>Total trips</span><b>' + records.length.toLocaleString('en-US') + '</b></div>' +
+        '<div class="rp-kpi"><span>Active trucks</span><b>' + trucks.size.toLocaleString('en-US') + '</b></div>' +
+        '<div class="rp-kpi"><span>Avg / trip</span><b>' + avgTripMt.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' MT</b></div>' +
+        '<div class="rp-kpi ' + varianceCls + '"><span>Net variance</span><b>' + varianceSign + varianceMt.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' MT</b></div>' +
+      '</div></div>' +
+      '<div class="rp-charts">' +
+        chart('Daily Discharge Volume', 'Metric tonnes per day', 'mt', 'rpGradMt', '#3B6699', '#162E4D', (val, compact) => val.toLocaleString('en-US', { maximumFractionDigits: compact ? 1 : 2 }) + (compact ? '' : ' MT'), 'rp-chart-wide') +
+        chart('Daily Trips', 'Completed dispatches', 'trips', 'rpGradTrips', '#6BC4B1', '#358C7A', (val, compact) => (compact ? Math.round(val) : val + ' trips')) +
+        chart('Fleet Utilization', 'Unique trucks active', 'trucks', 'rpGradTrucks', '#E8CA8C', '#B98D42', (val, compact) => (compact ? Math.round(val) : val + ' trucks')) +
+      '</div>';
   }
   function viewLaporan() {
     const selectedVessel = S.vessels[0] ? S.vessels[0].id : '';
     const options = ph('-- Select vessel --', S.vessels.map((v) => ({ v: v.id, t: v.name })));
     const start = monthStart(today());
-    return '<section class="report-filters"><h2>Vessel report</h2><div class="report-filter-grid">' +
-      '<div class="f"><label for="reportVessel">Vessel</label><select id="reportVessel" data-report-filter>' + options.map((o) => '<option value="' + esc(o.v) + '"' + (String(o.v) === String(selectedVessel) ? ' selected' : '') + '>' + esc(o.t) + '</option>').join('') + '</select></div>' +
-      '<div class="f"><label for="reportFrom">From</label><input id="reportFrom" data-report-filter type="date" value="' + start + '"></div>' +
-      '<div class="f"><label for="reportTo">To</label><input id="reportTo" data-report-filter type="date" value="' + today() + '"></div></div></section>' +
+    return '<div class="rp-page">' +
+      '<section class="rp-filter-card">' +
+        '<div class="rp-filter-head"><h2>Report Filters</h2><div class="rp-presets" role="group" aria-label="Quick date ranges">' +
+          '<button type="button" class="rp-preset" data-report-preset="7d">7D</button>' +
+          '<button type="button" class="rp-preset" data-report-preset="30d">30D</button>' +
+          '<button type="button" class="rp-preset is-active" data-report-preset="month">Month</button>' +
+          '<button type="button" class="rp-preset" data-report-preset="all">All</button>' +
+        '</div></div>' +
+        '<div class="rp-filter-grid">' +
+          '<div class="f rp-filter-vessel"><label for="reportVessel">Vessel</label><select id="reportVessel" data-report-filter>' + options.map((o) => '<option value="' + esc(o.v) + '"' + (String(o.v) === String(selectedVessel) ? ' selected' : '') + '>' + esc(o.t) + '</option>').join('') + '</select></div>' +
+          '<div class="f"><label for="reportFrom">From</label><input id="reportFrom" data-report-filter type="date" value="' + start + '"></div>' +
+          '<div class="f"><label for="reportTo">To</label><input id="reportTo" data-report-filter type="date" value="' + today() + '"></div>' +
+        '</div>' +
+      '</section>' +
       '<div id="reportResults">' + reportResults(selectedVessel, start, today()) + '</div>' +
-      '<section><h2>Export data</h2><div class="actions report-export-actions" style="margin-top:0"><button class="btn primary" data-act="export-activity">Activity</button><button class="btn" data-act="csv-in">Discharges</button><button class="btn" data-act="csv-out">Deliveries</button></div></section>' +
-      '<section><h2>Workspace</h2><div class="actions" style="margin-top:0"><button class="btn gold" data-act="settings">Settings</button><button class="btn" data-act="logout">Log out</button></div></section>';
+      '<section class="rp-section"><h2>Export Center</h2><div class="rp-export-grid">' +
+        '<button class="rp-tile is-primary" data-act="export-activity"><span class="rp-tile-ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg></span><strong>Activity</strong><small>Daily log</small></button>' +
+        '<button class="rp-tile" data-act="csv-in"><span class="rp-tile-ico"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></span><strong>Discharges</strong><small>CSV sheet</small></button>' +
+        '<button class="rp-tile" data-act="csv-out"><span class="rp-tile-ico"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l4 3v3h-8zM6 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01"/></svg></span><strong>Deliveries</strong><small>CSV sheet</small></button>' +
+      '</div></section>' +
+      '<section class="rp-section"><h2>Workspace</h2><div class="rp-workspace-card">' +
+        '<button class="rp-ws-item" data-act="settings"><span class="rp-ws-ico is-gold"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><div><strong>Settings</strong><small>Vessels, stockpiles, users &amp; data</small></div><span class="rp-chev">&rsaquo;</span></button>' +
+        '<button class="rp-ws-item is-danger" data-act="logout"><span class="rp-ws-ico is-red"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></span><div><strong>Log out</strong><small>End current session</small></div><span class="rp-chev">&rsaquo;</span></button>' +
+      '</div></section></div>';
   }
 
   function settingsContent() {
@@ -785,11 +843,18 @@
 
   /* ========= RENDER ========= */
   const VIEWS = { home: viewHome, kapal: viewKapal, stok: viewStok, hantar: viewHantar, laporan: viewLaporan };
+  function positionNavPill() {
+    const pill = document.querySelector('#nav .nav-pill'), active = document.querySelector('#nav button.on');
+    if (!pill || !active) return;
+    pill.style.width = active.offsetWidth + 'px';
+    pill.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+  }
   function render() {
     $('#title').textContent = TITLES[tab];
     $('#subtitle').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     $('#addBtn').hidden = tab === 'home' || tab === 'laporan';
     document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    requestAnimationFrame(positionNavPill);
     const main = $('#view'), top = main.scrollTop;
     main.innerHTML = VIEWS[tab]();
     main.scrollTop = top;
@@ -807,9 +872,30 @@
   }
 
   /* ========= EVENT ========= */
+  let navSwitchSeq = 0;
+  window.addEventListener('resize', positionNavPill);
   $('#nav').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    tab = b.dataset.tab; $('#view').scrollTop = 0; render();
+    const b = e.target.closest('button[data-tab]'); if (!b) return;
+    const nextTab = b.dataset.tab;
+    if (nextTab === tab) return;
+    tab = nextTab;
+    const seq = ++navSwitchSeq;
+    const main = $('#view');
+    document.querySelectorAll('#nav button').forEach((btn) => btn.classList.toggle('on', btn.dataset.tab === tab));
+    positionNavPill();
+    main.classList.remove('is-entering');
+    main.classList.add('is-leaving');
+    setTimeout(() => {
+      if (seq !== navSwitchSeq) return;
+      main.scrollTop = 0;
+      render();
+      main.classList.remove('is-leaving');
+      void main.offsetWidth;
+      main.classList.add('is-entering');
+      main.addEventListener('animationend', () => {
+        if (seq === navSwitchSeq) main.classList.remove('is-entering');
+      }, { once: true });
+    }, 200);
   });
   $('#addBtn').addEventListener('click', () => {
     if (tab === 'kapal') addVessel();
@@ -868,10 +954,27 @@
   });
   $('#view').addEventListener('change', (e) => {
     if (!e.target.matches('[data-report-filter]')) return;
+    if (e.target.type === 'date') document.querySelectorAll('.rp-preset').forEach((b) => b.classList.remove('is-active'));
     const vessel = $('#reportVessel').value;
     const from = $('#reportFrom').value;
     const to = $('#reportTo').value;
     $('#reportResults').innerHTML = reportResults(vessel, from, to);
+  });
+  $('#view').addEventListener('click', (e) => {
+    const presetBtn = e.target.closest('[data-report-preset]');
+    if (!presetBtn) return;
+    const preset = presetBtn.dataset.reportPreset, end = today();
+    let start = monthStart(end);
+    if (preset === '7d') { const d = new Date(); d.setDate(d.getDate() - 6); start = d.toISOString().slice(0, 10); }
+    else if (preset === '30d') { const d = new Date(); d.setDate(d.getDate() - 29); start = d.toISOString().slice(0, 10); }
+    else if (preset === 'all') {
+      const dates = S.discharges.map((d) => d.dt.slice(0, 10)).sort();
+      start = dates[0] || monthStart(end);
+    }
+    $('#reportFrom').value = start;
+    $('#reportTo').value = end;
+    document.querySelectorAll('.rp-preset').forEach((b) => b.classList.toggle('is-active', b === presetBtn));
+    $('#reportResults').innerHTML = reportResults($('#reportVessel').value, start, end);
   });
 
   $('#view').addEventListener('click', (e) => {
@@ -890,6 +993,14 @@
     if (hiddenVesselDetails.has(id)) hiddenVesselDetails.delete(id);
     else hiddenVesselDetails.add(id);
     render();
+  });
+
+  $('#pwToggle').addEventListener('click', () => {
+    const pw = $('#loginPassword'), show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    $('#pwToggle').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    $('#pwToggle .eye-off').hidden = show;
+    $('#pwToggle .eye-on').hidden = !show;
   });
 
   $('#loginForm').addEventListener('submit', async (e) => {
@@ -911,7 +1022,18 @@
     sessionStorage.setItem('tipper_ops_logged_in', 'true');
     $('#loginForm').reset();
     $('#loginError').textContent = '';
-    showApp();
+    const submitBtn = $('#loginSubmit'), successEl = $('#loginSuccess');
+    submitBtn.disabled = true;
+    successEl.setAttribute('aria-hidden', 'false');
+    successEl.classList.add('open');
+    setTimeout(() => {
+      successEl.classList.remove('open');
+      successEl.setAttribute('aria-hidden', 'true');
+      setTimeout(() => {
+        submitBtn.disabled = false;
+        showApp();
+      }, 280);
+    }, 1650);
   });
 
   S = load();
