@@ -71,18 +71,18 @@ h2{font-size:15px;font-weight:600;margin:0 4px 10px;color:var(--steel)}
 
 /* nav */
 .nav{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%);width:min(460px,calc(100% - 28px));z-index:10;display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid rgba(255,255,255,.85);border-radius:999px;padding:5px 6px;box-shadow:0 10px 30px rgba(16,35,63,.12),0 2px 8px rgba(16,35,63,.06)}
-.nav-pill{position:absolute;top:2px;bottom:2px;left:0;width:0;border-radius:999px;background:#fff;box-shadow:0 8px 22px rgba(16,35,63,.14),0 2px 6px rgba(16,35,63,.07);pointer-events:none;z-index:0;transition:transform .48s cubic-bezier(.22,1,.36,1),width .48s cubic-bezier(.22,1,.36,1)}
-.nav button{flex:1;min-width:0;position:relative;z-index:1;background:transparent;color:#6C7A8B;font-size:10.5px;font-weight:550;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;border-radius:999px;transition:transform .28s ease,color .38s ease}
-.nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .38s cubic-bezier(.22,1,.36,1),stroke .38s ease}
+.nav-pill{position:absolute;top:2px;bottom:2px;left:0;width:0;border-radius:999px;background:#fff;box-shadow:0 8px 22px rgba(16,35,63,.14),0 2px 6px rgba(16,35,63,.07);pointer-events:none;z-index:0;transition:transform .72s cubic-bezier(.22,1,.36,1),width .72s cubic-bezier(.22,1,.36,1)}
+.nav button{flex:1;min-width:0;position:relative;z-index:1;background:transparent;color:#6C7A8B;font-size:10.5px;font-weight:550;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;border-radius:999px;transition:flex .72s cubic-bezier(.22,1,.36,1),height .72s cubic-bezier(.22,1,.36,1),margin .72s cubic-bezier(.22,1,.36,1),transform .42s ease,color .62s ease,background-color .62s ease,box-shadow .62s ease,border-color .62s ease}
+.nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .62s cubic-bezier(.22,1,.36,1),stroke .62s ease}
 .nav button:active{transform:scale(.95)}
 .nav button.on{color:#10233F;font-weight:700}
 .nav button.on svg{stroke:#10233F;stroke-width:2.25;transform:translateY(-1px)}
 
 /* page transition */
-#view{transition:opacity .22s ease,transform .22s ease}
-#view.is-leaving{opacity:0;transform:translateY(8px)}
-#view.is-entering{animation:viewEnter .46s cubic-bezier(.22,1,.36,1) both}
-@keyframes viewEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+#view{transition:opacity .3s ease,transform .3s ease}
+#view.is-leaving{opacity:0;transform:translateY(6px) scale(.995)}
+#view.is-entering{animation:viewEnter .62s cubic-bezier(.22,1,.36,1) both}
+@keyframes viewEnter{from{opacity:0;transform:translateY(9px) scale(.995)}to{opacity:1;transform:translateY(0) scale(1)}}
 
 /* bottom sheet */
 .overlay{position:absolute;inset:0;background:rgba(14,27,44,.52);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .38s ease;z-index:20}
@@ -237,8 +237,8 @@ input:focus,select:focus{border-color:#C6A15F;box-shadow:0 0 0 3px rgba(213,177,
 @keyframes haloPulse{0%{transform:scale(.75);opacity:.75}100%{transform:scale(1.38);opacity:0}}
 @keyframes dotBurst{0%{transform:translate(-50%,-50%) scale(0);opacity:0}35%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.9);opacity:0}}
 @media(min-width:600px){
-  .login{align-items:center;padding:24px;background:#EEF2F6}
-  .login-card{max-width:420px;min-height:auto;border-radius:28px;overflow:hidden;box-shadow:0 26px 70px rgba(16,35,63,.16)}
+  .login{align-items:stretch;padding:0;background:#fff}
+  .login-card{max-width:none;min-height:100%;border-radius:0;overflow:hidden;box-shadow:none}
   .login-hero{padding:44px 30px 90px}
   .login-body{padding:10px 30px 30px}
   .success-overlay{align-items:center;padding:24px}
@@ -265,7 +265,7 @@ input:focus,select:focus{border-color:#C6A15F;box-shadow:0 0 0 3px rgba(213,177,
 }
 @media(min-width:1024px){
   html,body{background:#EAF0F6}
-  .app{max-width:1040px}
+  .app{max-width:none}
   main{padding-left:34px;padding-right:34px}
   .sheet-box{width:min(650px,calc(100% - 48px))}
 }
@@ -541,9 +541,9 @@ textarea:focus{outline:0;border-color:#C6A15F;box-shadow:0 0 0 3px rgba(213,177,
 @media(max-width:599px){
   .top{
     position:relative;
-    min-height:202px;
+    min-height:172px;
     align-items:flex-start;
-    padding:calc(env(safe-area-inset-top,0px) + 42px) 24px 54px;
+    padding:calc(env(safe-area-inset-top,0px) + 30px) 24px 44px;
     background:
       linear-gradient(105deg,rgba(8,24,47,.88),rgba(8,24,47,.48)),
       linear-gradient(0deg,rgba(9,28,54,.68),rgba(9,28,54,.08) 72%),
@@ -559,7 +559,7 @@ textarea:focus{outline:0;border-color:#C6A15F;box-shadow:0 0 0 3px rgba(213,177,
   .top p{margin-top:7px;color:rgba(235,243,252,.82);font-size:12.5px}
   .notification-icon{
     position:absolute;
-    top:calc(env(safe-area-inset-top,0px) + 39px);
+    top:calc(env(safe-area-inset-top,0px) + 27px);
     right:23px;
     width:42px;
     height:42px;
@@ -699,17 +699,33 @@ textarea:focus{outline:0;border-color:#C6A15F;box-shadow:0 0 0 3px rgba(213,177,
     padding:6px 2px;
     font-size:9.5px;
     color:#718096;
+    flex:1 1 0%;
+    isolation:isolate;
   }
-  .nav svg{width:20px;height:20px}
-  .nav button.on{
-    flex:0 0 53px;
+  .nav button::before{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    top:50%;
+    left:50%;
+    width:53px;
     height:53px;
-    margin-top:-13px;
     border:1px solid rgba(255,255,255,.55);
     border-radius:50%;
     background:linear-gradient(145deg,#245B91,#102D50);
-    color:#fff;
     box-shadow:0 8px 18px rgba(16,48,82,.28),0 2px 5px rgba(16,48,82,.14);
+    opacity:0;
+    transform:translate(-50%,-50%) scale(.76);
+    transition:opacity .55s ease,transform .72s cubic-bezier(.22,1,.36,1);
+  }
+  .nav svg{width:20px;height:20px}
+  .nav button.on{
+    transform:translateY(-8px);
+    color:#fff;
+  }
+  .nav button.on::before{
+    opacity:1;
+    transform:translate(-50%,-50%) scale(1);
   }
   .nav button.on svg{stroke:#fff;stroke-width:2.1;transform:translateY(-1px)}
   .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 88px)}
