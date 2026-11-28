@@ -951,7 +951,7 @@
       main.addEventListener('animationend', () => {
         if (seq === navSwitchSeq) main.classList.remove('is-entering');
       }, { once: true });
-    }, 200);
+    }, 260);
   });
   $('#addBtn').addEventListener('click', () => {
     if ($('#sheet').classList.contains('open')) { closeSheet(); return; }
