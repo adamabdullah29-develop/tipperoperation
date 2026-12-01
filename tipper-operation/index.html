@@ -48,6 +48,14 @@
 })();
 </script>
   <script>
+(function () {
+  var b = document.createElement('div');
+  b.style.cssText = 'position:fixed;left:0;width:100%;top:' + (screen.height - 40) + 'px;height:40px;background:red;z-index:99998;color:#fff;font:700 12px sans-serif;display:flex;align-items:center;justify-content:center';
+  b.textContent = 'BAR MERAH = tepi bawah skrin';
+  document.body.appendChild(b);
+})();
+</script>
+  <script>
 document.addEventListener('focusout', function () {
   setTimeout(function () {
     window.scrollTo(0, 0);
