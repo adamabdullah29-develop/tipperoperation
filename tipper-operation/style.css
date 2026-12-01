@@ -117,8 +117,9 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: #
 @keyframes updatePulse { 0%,100% { box-shadow: 0 0 0 2px rgba(26,163,154,.17); } 50% { box-shadow: 0 0 0 5px rgba(26,163,154,.06); } }
 
 /* Page Transition */
-#view { transition: opacity .2s ease, transform .26s cubic-bezier(.22,1,.36,1); }
-#view.is-leaving, #view.is-entering { opacity: 0; transform: translateY(6px); }
+#view { transition: none; }
+#view > * { transition: opacity .18s ease, transform .34s cubic-bezier(.22,1,.36,1); }
+#view.is-leaving > *, #view.is-entering > * { opacity: 0; transform: translateY(10px); }
 
 /* Bottom Sheets & Overlays */
 .overlay, .success-overlay { position: fixed; inset: 0; background: rgba(8,21,33,.52); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .38s ease; z-index: 50; }
