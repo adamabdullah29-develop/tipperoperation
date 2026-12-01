@@ -237,7 +237,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 input[type=date] { min-height: 48px; }
 
 /* ===== LOGIN ===== */
-.login { height: 100%; min-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; justify-content: center; align-items: stretch; background: #F3F6F8; }
+.login { position: fixed; inset: 0; z-index: 20; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; justify-content: center; align-items: stretch; background: #F3F6F8; }
 .login-card { width: 100%; min-height: 100%; display: flex; flex-direction: column; background: linear-gradient(145deg, #fff, #F7F9FA); }
 .login-hero { position: relative; background: radial-gradient(circle at 92% 10%, rgba(26,163,154,.25), transparent 40%), linear-gradient(140deg, #081521, #0C2032 60%, #12314A); color: #fff; padding: calc(env(safe-area-inset-top, 0px) + 46px) 28px 92px; overflow: hidden; flex-shrink: 0; }
 .login-hero-inner { position: relative; z-index: 1; }
