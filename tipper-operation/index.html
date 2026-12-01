@@ -26,5 +26,14 @@
     <p class="app-loading" role="status">Loading Harborline…</p>
   </div>
   <script src="bootstrap.js"></script>
+  <script>
+document.addEventListener('focusout', function () {
+  setTimeout(function () {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    window.dispatchEvent(new Event('resize'));
+  }, 120);
+});
+</script>
 </body>
 </html>
