@@ -241,5 +241,3 @@
 .vessel-delete { display: grid; place-items: center; flex: 0 0 29px; width: 29px; height: 29px; padding: 0; border-radius: 9px; background: #EDF3F5; color: #315064; border: 1px solid #E2E8EE; }
 .vessel-delete svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .vessel-delete:hover { background: #DCEDEA; color: #0C2032; }
-
-body::before { content: "CSS-v2"; position: fixed; top: 70px; right: 10px; z-index: 9999; color: red; font-size: 13px; font-weight: 700; }
