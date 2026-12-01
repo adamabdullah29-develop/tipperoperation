@@ -27,6 +27,27 @@
   </div>
   <script src="bootstrap.js"></script>
   <script>
+(function () {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:6px;top:70px;max-width:calc(100% - 12px);z-index:99999;background:rgba(0,0,0,.8);color:#0f0;font:11px/1.4 monospace;padding:6px 8px;border-radius:6px;pointer-events:none';
+  var p = document.createElement('div');
+  p.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+  document.body.appendChild(p);
+  document.body.appendChild(d);
+  function u() {
+    var cs = getComputedStyle(p), vv = window.visualViewport, a = document.getElementById('app');
+    d.textContent = 'inner ' + innerWidth + 'x' + innerHeight +
+      ' | screen ' + screen.width + 'x' + screen.height +
+      ' | vv ' + (vv ? Math.round(vv.height) + ' off' + Math.round(vv.offsetTop) : '-') +
+      ' | app ' + (a ? Math.round(a.getBoundingClientRect().height) : '-') +
+      ' | safeT ' + cs.paddingTop + ' safeB ' + cs.paddingBottom +
+      ' | standalone ' + (navigator.standalone === true);
+  }
+  u();
+  setInterval(u, 500);
+})();
+</script>
+  <script>
 document.addEventListener('focusout', function () {
   setTimeout(function () {
     window.scrollTo(0, 0);
