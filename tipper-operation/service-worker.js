@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'harborline-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v57';
+const CACHE_NAME = CACHE_PREFIX + 'v59';
 const APP_SHELL = [
   './',
   './index.html',
