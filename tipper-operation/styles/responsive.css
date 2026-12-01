@@ -7,20 +7,11 @@
 .ov-pile-image { display: none; }
 
 @media(max-width:599px) {
-  :root { --mobile-nav-inset: max(env(safe-area-inset-bottom, 0px), clamp(10px, 1.2dvh, 16px)); --mobile-nav-button-height: clamp(44px, 6.2dvh, 53px); }
+  :root { --mobile-nav-inset: max(env(safe-area-inset-bottom, 0px), 12px); --mobile-nav-button-height: 50px; }
   html, body { background: var(--paper); }
-  html { position: fixed; inset: 0 0 auto; width: 100%; height: 100vh; min-height: 100vh; overflow: hidden; }
-  @supports (height: 100svh) {
-    html { height: 100svh; min-height: 100svh; }
-  }
-  @supports (height: 100dvh) {
-    html { height: 100dvh; min-height: 100dvh; }
-  }
-  body { position: fixed; inset: 0 0 auto; width: 100%; height: 100%; min-height: 0; }
-  .app { inset: 0 0 auto; height: 100%; max-height: 100%; }
-  .ios-standalone { inset: 0; height: auto; min-height: 0; background: var(--paper); }
-  .ios-standalone body, .ios-standalone .app { inset: 0; height: auto; max-height: none; background: var(--paper); }
-  .top { position: relative; min-height: clamp(136px, 20dvh, 172px); align-items: flex-start; padding: calc(env(safe-area-inset-top, 0px) + clamp(20px, 3.5dvh, 30px)) 24px clamp(28px, 5.2dvh, 44px); background: linear-gradient(105deg, rgba(8,21,33,.88), rgba(8,21,33,.48)), linear-gradient(0deg, rgba(9,28,54,.68), rgba(9,28,54,.08) 72%), url("../port-cargo-ship.jpeg") center 48% / cover; }
+  html, body { position: fixed; inset: 0; width: 100%; height: auto; min-height: 0; max-height: none; overflow: hidden; background: var(--paper); }
+  .app { position: fixed; inset: 0; height: auto; max-height: none; }
+  .top { position: relative; min-height: 160px; align-items: flex-start; padding: calc(env(safe-area-inset-top, 0px) + 26px) 24px 40px; background: linear-gradient(105deg, rgba(8,21,33,.88), rgba(8,21,33,.48)), linear-gradient(0deg, rgba(9,28,54,.68), rgba(9,28,54,.08) 72%), url("../port-cargo-ship.jpeg") center 48% / cover; }
   .top h1 { font-family: var(--ui); font-size: 30px; font-weight: 750; letter-spacing: -.045em; line-height: 1.1; }
   .top p { margin-top: 7px; color: rgba(235,243,252,.82); font-size: 12.5px; }
   .notification-icon { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 27px); right: 23px; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(255,255,255,.2); border-radius: 15px; background: rgba(255,255,255,.12); color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); padding: 0; cursor: pointer; transition: background-color .2s ease, box-shadow .2s ease; }
